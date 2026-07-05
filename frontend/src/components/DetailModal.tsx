@@ -104,7 +104,7 @@ export function DetailModal({ detail, currentUser, users, onClose, onReload }: {
                   <div key={a.id} className={clsx("rounded-lg border p-4", a.status === "approved" ? "border-emerald-200 bg-emerald-50/50" : a.status === "returned" ? "border-orange-200 bg-orange-50/40" : assignmentDisplayStatus(a) === "overdue" ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-white")}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <b className="block truncate text-sm text-slate-950">{a.assignee?.full_name || userName(users, a.assignee_id)}</b>
+                        <b className="block truncate text-sm text-slate-950">{a.assignee_id == null ? "Tài khoản đã xóa" : (a.assignee?.full_name || userName(users, a.assignee_id))}</b>
                         <p className="mt-1 text-xs font-semibold text-slate-500">Hạn: {fmtDateTimeSecond(a.due_at)}</p>
                       </div>
                       <Status status={assignmentDisplayStatus(a)} />
@@ -115,12 +115,12 @@ export function DetailModal({ detail, currentUser, users, onClose, onReload }: {
                     {a.reviews?.length ? (
                       <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-[11px] font-semibold text-slate-500">
                         {a.reviews.slice(0, 3).map((review) => (
-                          <p key={review.id}>{review.action === "approved" ? "Duyệt" : "Trả về"} bởi {review.reviewer?.full_name || "quản lý"} lúc {fmtDateTimeSecond(review.created_at)}{review.note ? `: ${review.note}` : ""}</p>
+                          <p key={review.id}>{review.action === "approved" ? "Duyệt" : "Trả về"} bởi {review.reviewer_id == null ? "Tài khoản đã xóa" : (review.reviewer?.full_name || userName(users, review.reviewer_id))} lúc {fmtDateTimeSecond(review.created_at)}{review.note ? `: ${review.note}` : ""}</p>
                         ))}
                       </div>
                     ) : null}
                     <p className="mt-3 text-[11px] font-semibold text-slate-500">Duyệt: {fmtDateTimeSecond(a.completed_at)}{lateText(a)}</p>
-                    {detail.my_permissions.can_review && a.status === "submitted" ? <ReviewActions assignment={a} onReload={onReload} /> : null}
+                    {detail.my_permissions.can_review && a.status === "submitted" && a.assignee_id != null ? <ReviewActions assignment={a} onReload={onReload} /> : null}
                   </div>
                 ))
               ) : <Empty text="Chưa giao cho ai." />}
@@ -160,7 +160,7 @@ function AttachmentList({ files, users, emptyText }: { files: Attachment[]; user
     <div className="space-y-2">
       {error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{error}</p> : null}
       {files.map((a) => {
-        const uploader = a.uploaded_by_name || userName(users, a.uploaded_by);
+        const uploader = a.uploaded_by === null ? "Tài khoản đã xóa" : (a.uploaded_by_name || userName(users, a.uploaded_by));
         return (
           <button key={a.id} type="button" onClick={async () => { setError(""); try { await apiDownload(a.download_url, a.original_name); } catch (err) { setError(errorMessage(err, "Không tải được file")); } }} className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left text-sm transition-colors hover:border-[#1d6ef0] hover:bg-blue-50">
             <span className="flex min-w-0 items-center gap-3">

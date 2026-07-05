@@ -151,7 +151,7 @@ export type DocumentRow = {
   display_status?: DisplayStatus;
   issued_at: string | null;
   due_at: string | null;
-  created_by: string;
+  created_by: string | null;
   department_id: string | null;
   created_at: string;
   updated_at: string;
@@ -169,8 +169,8 @@ export type DocumentRow = {
 export type Assignment = {
   id: string;
   document_id: string;
-  assigned_by: string;
-  assignee_id: string;
+  assigned_by: string | null;
+  assignee_id: string | null;
   assignee?: Pick<User, "id" | "full_name" | "email" | "role" | "department_id"> | null;
   instruction: string | null;
   result_note: string | null;
@@ -188,7 +188,7 @@ export type Assignment = {
 export type AssignmentReview = {
   id: string;
   assignment_id: string;
-  reviewer_id: string;
+  reviewer_id: string | null;
   reviewer?: Pick<User, "id" | "full_name" | "email" | "role" | "department_id"> | null;
   action: "approved" | "returned";
   note: string | null;

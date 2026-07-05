@@ -47,6 +47,8 @@ def ensure_reviewer(current_user: User, assignment: DocumentAssignment) -> None:
 @router.post("/{assignment_id}/start")
 def start_assignment(assignment_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     assignment = require_assignment(db, assignment_id)
+    if assignment.assignee_id is None:
+        raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_assignment_assignee(current_user, assignment)
     if assignment.status == "submitted":
         raise HTTPException(status_code=400, detail="Việc này đang chờ quản lý duyệt")
@@ -71,6 +73,8 @@ def submit_assignment(
 ):
     payload = payload or AssignmentSubmit()
     assignment = require_assignment(db, assignment_id)
+    if assignment.assignee_id is None:
+        raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_assignment_assignee(current_user, assignment)
     if assignment.status == "approved":
         raise HTTPException(status_code=400, detail="Việc này đã được duyệt")
@@ -120,6 +124,8 @@ def approve_assignment(
 ):
     payload = payload or AssignmentReviewRequest()
     assignment = require_assignment(db, assignment_id)
+    if assignment.assignee_id is None:
+        raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_reviewer(current_user, assignment)
     if assignment.status != "submitted":
         raise HTTPException(status_code=400, detail="Chỉ duyệt việc đang chờ duyệt")
@@ -166,6 +172,8 @@ def return_assignment(
     current_user: User = Depends(get_current_user),
 ):
     assignment = require_assignment(db, assignment_id)
+    if assignment.assignee_id is None:
+        raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_reviewer(current_user, assignment)
     note = payload.note.strip() if payload.note else ""
     if not note:

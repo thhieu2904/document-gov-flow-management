@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, EyeOff, KeyRound, Lock, Pencil, Plus, Search, Unlock, UsersRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Lock, Pencil, Plus, Search, Trash2, Unlock, UsersRound } from "lucide-react";
 import { api, errorMessage } from "../api";
 import { labels } from "../labels";
 import type { Department, Role, User } from "../types";
@@ -29,6 +29,9 @@ export function UsersView({
 }) {
   const [modal, setModal] = useState<UserModalState | null>(null);
   const [resetUser, setResetUser] = useState<User | null>(null);
+  const [deleteUser, setDeleteUser] = useState<User | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<"all" | Role>("all");
   const [department, setDepartment] = useState(initialDepartmentId);
@@ -175,6 +178,15 @@ export function UsersView({
                       >
                         <KeyRound size={17} />
                       </button>
+                      {currentUser.role === "superadmin" && u.id !== currentUser.id ? (
+                        <button
+                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
+                          onClick={() => setDeleteUser(u)}
+                          title="Xóa vĩnh viễn tài khoản"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -186,6 +198,44 @@ export function UsersView({
       </Panel>
       {modal ? <UserModal state={modal} currentUser={currentUser} departments={activeDepartments} onClose={() => setModal(null)} onDone={async () => { setModal(null); await onChanged(); }} /> : null}
       {resetUser ? <ResetPasswordModal user={resetUser} onClose={() => setResetUser(null)} /> : null}
+      {deleteUser ? (
+        <SystemModal
+          title={`Xóa tài khoản - ${deleteUser.full_name}`}
+          onClose={() => { setDeleteUser(null); setDeleteError(""); }}
+          action={
+            <>
+              <button className="icon-text-btn" onClick={() => { setDeleteUser(null); setDeleteError(""); }} disabled={deleting}>
+                Hủy
+              </button>
+              <button
+                className="primary-btn bg-red-600 hover:bg-red-700"
+                onClick={async () => {
+                  setDeleteError("");
+                  setDeleting(true);
+                  try {
+                    await api(`/users/${deleteUser.id}`, { method: "DELETE" });
+                    setDeleteUser(null);
+                    await onChanged();
+                  } catch (err) {
+                    setDeleteError(errorMessage(err, "Không xóa được tài khoản"));
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                disabled={deleting}
+              >
+                {deleting ? "Đang xóa..." : "Xóa vĩnh viễn"}
+              </button>
+            </>
+          }
+        >
+          {deleteError ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 font-bold text-red-700">{deleteError}</p> : null}
+          <p>
+            Xóa vĩnh viễn tài khoản này? Văn bản, file và lịch sử liên quan vẫn được giữ nguyên.
+          </p>
+          <p className="mt-2 text-sm text-slate-500">Thao tác này không thể hoàn tác.</p>
+        </SystemModal>
+      ) : null}
     </section>
   );
 }

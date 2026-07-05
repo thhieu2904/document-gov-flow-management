@@ -98,6 +98,7 @@ def assignment_matches_status(item: DocumentAssignment, selected: set[str]) -> b
 
 def document_dict(doc: Document, assignments: list[DocumentAssignment] | None = None, my_assignment: DocumentAssignment | None = None) -> dict:
     assignments = assignments or []
+    active_assignments = [item for item in assignments if item.assignee_id is not None]
     payload = {
         "id": doc.id,
         "title": doc.title,
@@ -113,8 +114,8 @@ def document_dict(doc: Document, assignments: list[DocumentAssignment] | None = 
         "completed_at": doc.completed_at,
         "created_at": doc.created_at,
         "updated_at": doc.updated_at,
-        "assignment_count": len(assignments),
-        "completed_count": len([item for item in assignments if item.status == "approved"]),
+        "assignment_count": len(active_assignments),
+        "completed_count": len([item for item in active_assignments if item.status == "approved"]),
     }
     if my_assignment:
         is_completed = my_assignment.status == "approved"
@@ -219,7 +220,7 @@ def sort_documents(
     def progress(doc: Document) -> float:
         if my_assignments_by_doc and doc.id in my_assignments_by_doc:
             return 1 if my_assignments_by_doc[doc.id].status == "approved" else 0
-        assignments = assignments_by_doc.get(doc.id, [])
+        assignments = [item for item in assignments_by_doc.get(doc.id, []) if item.assignee_id is not None]
         return len([item for item in assignments if item.status == "approved"]) / len(assignments) if assignments else 0
 
     def value(doc: Document):
@@ -408,14 +409,15 @@ def export_documents(
 
     for idx, doc in enumerate(sorted_docs, start=7):
         assignments = by_doc.get(doc.id, [])
+        active_assignments = [a for a in assignments if a.assignee_id is not None]
         my_assignment = my_by_doc.get(doc.id)
-        completed_count = len([a for a in assignments if a.status == "approved"])
-        progress = "1/1" if my_assignment and my_assignment.status == "approved" else "0/1" if my_assignment else f"{completed_count}/{len(assignments)}"
+        completed_count = len([a for a in active_assignments if a.status == "approved"])
+        progress = "1/1" if my_assignment and my_assignment.status == "approved" else "0/1" if my_assignment else f"{completed_count}/{len(active_assignments)}"
         display_status_key = assignment_display_status(my_assignment) if my_assignment else derived_document_status(doc)
         display_status = status_map.get(display_status_key, assign_status_map.get(display_status_key, display_status_key))
         doc_priority = priority_map.get(my_assignment.priority if my_assignment else doc.priority, my_assignment.priority if my_assignment else doc.priority)
 
-        assignees_text = "\n".join([f"- {a.assignee.full_name if a.assignee else '?'} ({assign_status_map.get(a.status, a.status)})" for a in assignments])
+        assignees_text = "\n".join([f"- {a.assignee.full_name if a.assignee else ('Tài khoản đã xóa' if a.assignee_id is None else 'Không rõ')} ({assign_status_map.get(a.status, a.status)})" for a in assignments])
 
         row_data = [
             doc.code or "-",
@@ -522,7 +524,7 @@ def get_document(document_id: str, db: Session = Depends(get_db), current_user: 
     ensure_can_view(current_user, doc, assignments)
     comments = db.scalars(select(DocumentComment).where(DocumentComment.document_id == doc.id).order_by(DocumentComment.created_at)).all()
     attachments = db.scalars(select(DocumentAttachment).where(DocumentAttachment.document_id == doc.id).order_by(DocumentAttachment.created_at.desc())).all()
-    uploader_ids = {item.uploaded_by for item in attachments}
+    uploader_ids = {item.uploaded_by for item in attachments if item.uploaded_by is not None}
     uploaders = {item.id: item for item in db.scalars(select(User).where(User.id.in_(uploader_ids))).all()} if uploader_ids else {}
     return {
         **document_dict(doc, assignments),
@@ -632,7 +634,7 @@ def delete_document(document_id: str, background_tasks: BackgroundTasks, db: Ses
     assignments = document_assignments(db, doc.id)
     staff_to_notify = []
     if settings.email_enabled and assignments:
-        assignee_ids = {a.assignee_id for a in assignments}
+        assignee_ids = {a.assignee_id for a in assignments if a.assignee_id is not None}
         staff_to_notify = list(db.scalars(select(User).where(User.id.in_(assignee_ids), User.is_active.is_(True))).all())
     doc_title = doc.title
     doc_code = doc.code

@@ -41,6 +41,7 @@ export function fmtSize(size: number) {
 }
 
 export function userName(users: User[], id: string | null | undefined) {
-  if (!id) return "Không rõ";
+  if (id === null) return "Tài khoản đã xóa";
+  if (id === undefined || id === "") return "Không rõ";
   return users.find((u) => u.id === id)?.full_name || "Không rõ";
 }

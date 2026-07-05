@@ -59,13 +59,13 @@ class Document(Base):
     status: Mapped[str] = mapped_column(String(40), default="draft", index=True)
     issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
-    created_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     department_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("departments.id"), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
-    creator: Mapped[User] = relationship(foreign_keys=[created_by])
+    creator: Mapped[User | None] = relationship(foreign_keys=[created_by])
     department: Mapped[Department | None] = relationship(foreign_keys=[department_id])
 
 
@@ -74,8 +74,8 @@ class DocumentAssignment(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id"), nullable=False, index=True)
-    assigned_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
-    assignee_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    assigned_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    assignee_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     instruction: Mapped[str | None] = mapped_column(Text)
     result_note: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[str] = mapped_column(String(20), default="normal", index=True)
@@ -88,8 +88,8 @@ class DocumentAssignment(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
     document: Mapped[Document] = relationship(foreign_keys=[document_id])
-    assignee: Mapped[User] = relationship(foreign_keys=[assignee_id])
-    manager: Mapped[User] = relationship(foreign_keys=[assigned_by])
+    assignee: Mapped[User | None] = relationship(foreign_keys=[assignee_id])
+    manager: Mapped[User | None] = relationship(foreign_keys=[assigned_by])
 
 
 class AssignmentReview(Base):
@@ -97,13 +97,13 @@ class AssignmentReview(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     assignment_id: Mapped[str] = mapped_column(String(36), ForeignKey("document_assignments.id"), nullable=False, index=True)
-    reviewer_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     action: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
 
     assignment: Mapped[DocumentAssignment] = relationship(foreign_keys=[assignment_id])
-    reviewer: Mapped[User] = relationship(foreign_keys=[reviewer_id])
+    reviewer: Mapped[User | None] = relationship(foreign_keys=[reviewer_id])
 
 
 class DocumentComment(Base):
@@ -112,7 +112,7 @@ class DocumentComment(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id"), nullable=False, index=True)
     assignment_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("document_assignments.id"), index=True)
-    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
@@ -128,7 +128,7 @@ class DocumentAttachment(Base):
     original_name: Mapped[str] = mapped_column(String(255), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(255), default="application/octet-stream")
     size: Mapped[int] = mapped_column(Integer, default=0)
-    uploaded_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    uploaded_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
@@ -163,7 +163,7 @@ class EmailLog(Base):
     event_type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     document_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("documents.id"), index=True)
     assignment_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("document_assignments.id"), index=True)
-    recipient_user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), index=True)
+    recipient_user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), index=True)
     recipient_email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     subject: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="pending", index=True)
@@ -202,11 +202,11 @@ class KpiPeriod(Base):
     year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="open", index=True)
-    created_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
-    creator: Mapped[User] = relationship(foreign_keys=[created_by])
+    creator: Mapped[User | None] = relationship(foreign_keys=[created_by])
 
 
 class KpiResult(Base):
@@ -220,7 +220,7 @@ class KpiResult(Base):
     percentage: Mapped[float | None] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(50), default="not_entered", index=True)
     note: Mapped[str | None] = mapped_column(Text)
-    updated_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), index=True)
+    updated_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 

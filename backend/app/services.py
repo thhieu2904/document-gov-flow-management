@@ -56,7 +56,7 @@ def ensure_assignment_assignee(user: User, assignment: DocumentAssignment) -> No
 
 
 def sync_document_status(db: Session, doc: Document) -> None:
-    assignments = document_assignments(db, doc.id)
+    assignments = [item for item in document_assignments(db, doc.id) if item.assignee_id is not None]
     if not assignments:
         doc.status = "draft"
         doc.completed_at = None
@@ -75,7 +75,12 @@ def sync_document_status(db: Session, doc: Document) -> None:
 
 def complete_document(db: Session, doc: Document) -> None:
     assignments = document_assignments(db, doc.id)
-    for item in assignments:
+    active_assignments = [item for item in assignments if item.assignee_id is not None]
+    if not active_assignments:
+        doc.status = "draft"
+        doc.completed_at = None
+        return
+    for item in active_assignments:
         if item.status != "approved":
             item.status = "approved"
             item.completed_at = item.completed_at or now_utc()
@@ -105,7 +110,7 @@ def attachment_to_dict(att: DocumentAttachment, uploader: User | None = None) ->
         "mime_type": att.mime_type,
         "size": att.size,
         "uploaded_by": att.uploaded_by,
-        "uploaded_by_name": uploader.full_name if uploader else None,
+        "uploaded_by_name": uploader.full_name if uploader else ("Tài khoản đã xóa" if att.uploaded_by is None else "Không rõ"),
         "created_at": att.created_at,
         "download_url": f"/api/attachments/{att.id}/download",
     }

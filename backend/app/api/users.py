@@ -5,13 +5,14 @@ from sqlalchemy.orm import Session
 from app.constants import ROLES
 from app.core.auth_provider import get_auth_provider
 from app.core.database import get_db
-from app.core.deps import ensure_valid_role, get_current_user, require_admin
+from app.core.deps import ensure_valid_role, get_current_user, require_admin, require_superadmin
 from app.core.config import settings
 from app.core.email import email_account_created, email_password_reset
 from app.email_utils import generate_temporary_password, send_and_log_task
-from app.models import Department, User, new_uuid
+from app.models import Department, User, new_uuid, Notification, DocumentAssignment, Document
 from app.schemas import PasswordResetResponse, UserCreate, UserOut, UserUpdate
 from app.core.security import hash_password
+from app.services import sync_document_status
 
 router = APIRouter(tags=["users"])
 
@@ -225,3 +226,39 @@ def reset_user_password(
             skip_existing=False,
         )
     return PasswordResetResponse(temporary_password=temporary_password)
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_superadmin),
+):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    if user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Không thể tự xóa tài khoản đang đăng nhập")
+    if user.role == "superadmin":
+        superadmins = db.scalars(select(User).where(User.role == "superadmin")).all()
+        if len(superadmins) <= 1:
+            raise HTTPException(status_code=400, detail="Không thể xóa quản trị viên cuối cùng của hệ thống")
+
+    # Fetch document_ids from assignments this user was assigned to
+    stmt = select(DocumentAssignment.document_id).where(DocumentAssignment.assignee_id == user.id)
+    affected_doc_ids = set(db.scalars(stmt).all())
+
+    # Delete notifications
+    db.query(Notification).filter(Notification.user_id == user.id).delete(synchronize_session=False)
+
+    # Delete user
+    db.delete(user)
+    db.flush()  # Set foreign keys of historical records to NULL via ON DELETE SET NULL
+
+    # Sync document status for all affected documents
+    for doc_id in affected_doc_ids:
+        doc = db.get(Document, doc_id)
+        if doc:
+            sync_document_status(db, doc)
+
+    db.commit()

@@ -49,7 +49,8 @@ def derived_status(doc: Document) -> str:
 
 
 def doc_item(doc: Document, assignments: list[DocumentAssignment]) -> dict:
-    completed_count = len([item for item in assignments if item.status == "approved"])
+    active_assignments = [item for item in assignments if item.assignee_id is not None]
+    completed_count = len([item for item in active_assignments if item.status == "approved"])
     return {
         "id": doc.id,
         "code": doc.code,
@@ -61,9 +62,9 @@ def doc_item(doc: Document, assignments: list[DocumentAssignment]) -> dict:
         "due_at": doc.due_at,
         "completed_at": doc.completed_at,
         "created_at": doc.created_at,
-        "assignment_count": len(assignments),
+        "assignment_count": len(active_assignments),
         "completed_count": completed_count,
-        "assignees": [{"name": item.assignee.full_name if item.assignee else "Không rõ", "status": item.status} for item in assignments],
+        "assignees": [{"name": item.assignee.full_name if item.assignee else ("Tài khoản đã xóa" if item.assignee_id is None else "Không rõ"), "status": item.status} for item in assignments],
     }
 
 
@@ -135,7 +136,7 @@ def dashboard(
     overdue_count = len([item for item in work_items if item["display_status"] == "overdue"])
     in_progress_count = len([item for item in work_items if item["display_status"] == "in_progress"])
     draft_count = len([item for item in work_items if item["display_status"] == "draft"])
-    period_assignments = [item for items in by_doc.values() for item in items]
+    period_assignments = [item for items in by_doc.values() for item in items if item.assignee_id is not None]
     if current_user.role in {"superadmin", "manager"}:
         completed_count = len([doc for doc in docs if doc.status == "completed"])
     else:
