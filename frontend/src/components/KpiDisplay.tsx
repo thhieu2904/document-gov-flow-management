@@ -14,6 +14,7 @@ import {
   KPI_STATUS_ORDER,
   kpiMonthName,
   KpiStatusBadge,
+  latestKpiMonth,
   loadKpiPeriods,
   MonthPicker,
   targetGapText,
@@ -93,13 +94,22 @@ export function KpiDisplayView() {
   const [summary, setSummary] = useState<KpiSummary | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<KpiStatus | "all">("all");
   const [error, setError] = useState("");
+  const [initializedMonth, setInitializedMonth] = useState(false);
 
   const selectedPeriod = useMemo(() => findKpiPeriod(periods, month, year), [periods, month, year]);
   const selectedName = kpiMonthName(month, year);
 
   useEffect(() => {
     loadKpiPeriods()
-      .then(setPeriods)
+      .then((items) => {
+        setPeriods(items);
+        if (!initializedMonth && items.length) {
+          const latest = latestKpiMonth(items);
+          setMonth(latest.month);
+          setYear(latest.year);
+          setInitializedMonth(true);
+        }
+      })
       .catch((err) => setError(errorMessage(err, "Không tải được danh sách tháng")));
   }, []);
 
@@ -150,13 +160,9 @@ export function KpiDisplayView() {
 
   return (
     <section>
-      <PageTitle title="Biểu đồ chỉ tiêu" desc="Mặc định xem tháng hiện tại. Thanh ngang so với mốc 100% giúp thấy ngay chỉ tiêu đạt, vượt hoặc còn thiếu." />
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg border bg-white p-3">
+      <PageTitle title="Biểu đồ chỉ tiêu" desc="Tự động hiển thị tháng gần nhất có dữ liệu. Thanh ngang so với mốc 100% giúp thấy ngay chỉ tiêu đạt, vượt hoặc còn thiếu." />
+      <div className="mb-4 rounded-lg border bg-white p-3">
         <MonthPicker periods={periods} month={month} year={year} onMonthChange={setMonth} onYearChange={setYear} />
-        <div className="mb-1 text-right text-sm font-bold">
-          <p className="text-[#214b74]">Đang xem {selectedName}</p>
-          <p className={selectedPeriod ? "text-slate-500" : "text-amber-700"}>{selectedPeriod ? `${selectedPeriod.entered_count}/${selectedPeriod.total_count} chỉ tiêu đã nhập %` : "Tháng này chưa có dữ liệu"}</p>
-        </div>
       </div>
       {error ? <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{error}</p> : null}
 

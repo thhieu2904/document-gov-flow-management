@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 import { api } from "../api";
 import { labels } from "../labels";
 import type { KpiPeriod, KpiStatus } from "../types";
@@ -61,6 +62,13 @@ export function currentKpiMonth() {
   return { month: now.getMonth() + 1, year: now.getFullYear() };
 }
 
+/** Return the latest period that has data, or fall back to current month. */
+export function latestKpiMonth(periods: KpiPeriod[]) {
+  if (!periods.length) return currentKpiMonth();
+  const sorted = [...periods].sort((a, b) => a.year === b.year ? b.month - a.month : b.year - a.year);
+  return { month: sorted[0].month, year: sorted[0].year };
+}
+
 export function findKpiPeriod(periods: KpiPeriod[], month: number, year: number) {
   return periods.find((period) => period.month === month && period.year === year) || null;
 }
@@ -73,9 +81,11 @@ export function kpiMonthOptions() {
   return Array.from({ length: 12 }, (_, index) => index + 1);
 }
 
-export function kpiYearOptions(periods: KpiPeriod[] = []) {
+export function kpiYearOptions(periods: KpiPeriod[] = [], selectedYear?: number) {
   const current = currentKpiMonth().year;
-  return Array.from(new Set([current - 1, current, current + 1, ...periods.map((period) => period.year)])).sort((a, b) => b - a);
+  const years = new Set([current, ...periods.map((period) => period.year)]);
+  if (selectedYear != null) years.add(selectedYear);
+  return Array.from(years).sort((a, b) => b - a);
 }
 
 export function compactIndicatorName(name: string, max = 34) {
@@ -95,6 +105,17 @@ export function targetGapText(value: number | null) {
   return `Thiếu ${Math.abs(gap).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} điểm`;
 }
 
+const MONTH_NAMES = ["", "Th1", "Th2", "Th3", "Th4", "Th5", "Th6", "Th7", "Th8", "Th9", "Th10", "Th11", "Th12"];
+const MONTH_FULL_NAMES = ["", "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
+
+function stepMonth(month: number, year: number, delta: -1 | 1): { month: number; year: number } {
+  let m = month + delta;
+  let y = year;
+  if (m < 1) { m = 12; y -= 1; }
+  if (m > 12) { m = 1; y += 1; }
+  return { month: m, year: y };
+}
+
 export function MonthPicker({
   periods,
   month,
@@ -108,18 +129,93 @@ export function MonthPicker({
   onMonthChange: (value: number) => void;
   onYearChange: (value: number) => void;
 }) {
+  const hasData = (m: number, y: number) => periods.some((p) => p.month === m && p.year === y);
+  const currentPeriod = findKpiPeriod(periods, month, year);
+
+  function go(delta: -1 | 1) {
+    const next = stepMonth(month, year, delta);
+    onMonthChange(next.month);
+    onYearChange(next.year);
+  }
+
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="block text-sm font-bold">Tháng
-        <select className="field mt-1 w-36" value={month} onChange={(event) => onMonthChange(Number(event.target.value))}>
-          {kpiMonthOptions().map((item) => <option key={item} value={item}>Tháng {item}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm font-bold">Năm
-        <select className="field mt-1 w-32" value={year} onChange={(event) => onYearChange(Number(event.target.value))}>
-          {kpiYearOptions(periods).map((item) => <option key={item} value={item}>{item}</option>)}
-        </select>
-      </label>
+    <div className="flex items-center gap-0">
+      {/* Prev button */}
+      <button
+        type="button"
+        onClick={() => go(-1)}
+        className="flex h-10 w-10 items-center justify-center rounded-l-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-[#214b74] active:scale-95"
+        title="Tháng trước"
+      >
+        <ChevronLeft size={18} strokeWidth={2.5} />
+      </button>
+
+      {/* Center: year selector + month strip */}
+      <div className="flex flex-col items-center border-y border-slate-200 bg-white px-1 py-1.5">
+        {/* Year selector */}
+        <div className="flex items-center gap-1.5 px-2">
+          <Calendar size={13} className="text-slate-400" />
+          <select
+            className="cursor-pointer appearance-none border-none bg-transparent py-0 pr-4 pl-0.5 text-xs font-extrabold text-[#214b74] outline-none"
+            value={year}
+            onChange={(e) => onYearChange(Number(e.target.value))}
+          >
+            {kpiYearOptions(periods, year).map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Month strip */}
+        <div className="mt-1 flex gap-0.5">
+          {kpiMonthOptions().map((m) => {
+            const isActive = m === month;
+            const periodHasData = hasData(m, year);
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onMonthChange(m)}
+                title={`${MONTH_FULL_NAMES[m]} ${year}${periodHasData ? " · Có dữ liệu" : ""}`}
+                className={clsx(
+                  "relative flex flex-col items-center rounded-md px-2 py-1 text-[11px] font-bold transition-all",
+                  isActive
+                    ? "bg-[#214b74] text-white shadow-sm"
+                    : periodHasData
+                      ? "text-[#214b74] hover:bg-blue-50"
+                      : "text-slate-400 hover:bg-slate-50 hover:text-slate-600",
+                )}
+              >
+                {MONTH_NAMES[m]}
+                {periodHasData && (
+                  <span className={clsx(
+                    "mt-0.5 h-1 w-1 rounded-full",
+                    isActive ? "bg-emerald-300" : "bg-emerald-500",
+                  )} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Next button */}
+      <button
+        type="button"
+        onClick={() => go(1)}
+        className="flex h-10 w-10 items-center justify-center rounded-r-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-[#214b74] active:scale-95"
+        title="Tháng sau"
+      >
+        <ChevronRight size={18} strokeWidth={2.5} />
+      </button>
+
+      {/* Status label */}
+      <div className="ml-3 text-sm font-bold">
+        <p className="text-[#214b74]">{MONTH_FULL_NAMES[month]} {year}</p>
+        <p className={currentPeriod ? "text-emerald-600" : "text-slate-400"}>
+          {currentPeriod ? `${currentPeriod.entered_count}/${currentPeriod.total_count} đã nhập` : "Chưa có dữ liệu"}
+        </p>
+      </div>
     </div>
   );
 }

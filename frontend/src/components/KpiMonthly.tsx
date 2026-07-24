@@ -140,12 +140,8 @@ export function KpiInputView({ currentUser }: { currentUser: User }) {
         title="Nhập chỉ tiêu tháng"
         desc="Chọn tháng cần nhập. Tháng chưa có dữ liệu sẽ hiện các chỉ tiêu đang dùng, lưu lần đầu sẽ tự ghi nhận tháng đó."
       />
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg border bg-white p-3">
+      <div className="mb-4 rounded-lg border bg-white p-3">
         <MonthPicker periods={periods} month={month} year={year} onMonthChange={setMonth} onYearChange={setYear} />
-        <div className="mb-1 text-right text-sm font-bold">
-          <p className="text-[#214b74]">Đang nhập {selectedName}</p>
-          <p className={selectedPeriod ? "text-slate-500" : "text-amber-700"}>{selectedPeriod ? `${selectedPeriod.entered_count}/${selectedPeriod.total_count} chỉ tiêu đã có %` : "Tháng này chưa có dữ liệu, nhập xong bấm lưu"}</p>
-        </div>
       </div>
       {notice ? <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">{notice}</p> : null}
       {error ? <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{error}</p> : null}
