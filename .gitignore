@@ -24,7 +24,16 @@ frontend/*.log
 caddy_data/
 caddy_config/
 
+# Local agent/workspace metadata
+.agents/
+.codex/
 
+# Backend runtime/test artifacts
+backend/uploads/
+backend/pytest-cache-files-*/
+
+# Archived local materials
+old/
 
 k e y / 
  
