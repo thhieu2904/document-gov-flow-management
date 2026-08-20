@@ -2,46 +2,19 @@ import os
 import time
 from datetime import datetime, timezone, timedelta
 import pytest
-from unittest.mock import patch, MagicMock, ANY
-from fastapi import FastAPI
+from unittest.mock import patch, ANY
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, select, text, inspect
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import create_engine, select, text, inspect
 from alembic.config import Config
 from alembic import command as alembic_command
 
-# Setup config settings for testing first
 from app.core.config import settings
-
-# Only set dummy values if they are not already set in environment
-if not settings.database_url:
-    settings.database_url = "postgresql+psycopg://dummy:dummy@localhost/dummy"
-if not settings.jwt_secret_key:
-    settings.jwt_secret_key = "test-secret-key-for-jwt"
-
-# Create in-memory SQLite database for testing using StaticPool to share connection
-engine = create_engine(
-    "sqlite:///:memory:",
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
-
-# Patch get_engine in database module BEFORE importing app.main
-import app.core.database
-app.core.database.get_engine = lambda: engine
-
-# Disable scheduler in testing
-import app.core.scheduler
-app.core.scheduler.configure_scheduler = MagicMock()
-app.core.scheduler.shutdown_scheduler = MagicMock()
-
-from app.main import app
-from app.core.database import Base, get_db
 from app.core.deps import require_superadmin
 from app.core.security import hash_password
+from app.main import app
+from decimal import Decimal
 from app.models import (
+    AssignmentEvaluation,
     Department,
     User,
     Document,
@@ -55,44 +28,6 @@ from app.models import (
     KpiIndicator,
     KpiResult,
 )
-
-# Testing session maker
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-
-# Enable foreign key constraint support for SQLite
-@event.listens_for(Engine, "connect")
-def set_sqlite_pragma(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
-
-
-def override_get_db():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-app.dependency_overrides[get_db] = override_get_db
-
-
-@pytest.fixture(autouse=True)
-def setup_database():
-    Base.metadata.create_all(bind=engine)
-    yield
-    Base.metadata.drop_all(bind=engine)
-
-
-@pytest.fixture
-def db():
-    database = TestingSessionLocal()
-    try:
-        yield database
-    finally:
-        database.close()
 
 
 # Determine if real postgres is configured and reachable for migration tests
@@ -337,6 +272,25 @@ def test_delete_user_with_data_cascades_null(mock_doc_send, mock_user_send, db, 
     db.add(kpi_result)
     db.commit()
 
+    # Create evaluation evaluated/updated by staff (exercises evaluated_by, updated_by)
+    evaluation = AssignmentEvaluation(
+        assignment_id=assignment.id,
+        criteria_group=2,
+        quality_level="good",
+        quality_score=Decimal("0.90"),
+        progress_level="good",
+        progress_score=Decimal("0.90"),
+        note="Sản phẩm hoàn thành đúng yêu cầu",
+        evaluated_by=staff_id,
+        updated_by=staff_id,
+        assignee_id_snapshot=staff_id,
+        assignee_name_snapshot="Staff Old Name",
+        department_id_snapshot=dept.id,
+        department_name_snapshot=dept.name,
+    )
+    db.add(evaluation)
+    db.commit()
+
     # Create notification for staff
     notification = Notification(
         user_id=staff_id,
@@ -406,6 +360,16 @@ def test_delete_user_with_data_cascades_null(mock_doc_send, mock_user_send, db, 
         db_kpi_result = db.get(KpiResult, kpi_result.id)
         assert db_kpi_result.updated_by is None
 
+        # Verify AssignmentEvaluation foreign keys set to NULL and snapshot preserved
+        db_eval = db.get(AssignmentEvaluation, evaluation.id)
+        assert db_eval is not None
+        assert db_eval.evaluated_by is None
+        assert db_eval.updated_by is None
+        assert db_eval.assignee_id_snapshot == staff_id
+        assert db_eval.assignee_name_snapshot == "Staff Old Name"
+        assert db_eval.department_id_snapshot == dept.id
+        assert db_eval.department_name_snapshot == "Test Department"
+
         # Verify Document still exists
         assert db_doc is not None
         assert db_doc.status == "draft"  # sync_document_status makes it draft since no active assignments exist
@@ -463,7 +427,7 @@ def test_delete_user_with_data_cascades_null(mock_doc_send, mock_user_send, db, 
 
 
 @pytest.mark.skipif(not is_postgres_available, reason="PostgreSQL database is not reachable")
-def test_postgres_migration_upgrade():
+def test_postgres_migration_upgrade(monkeypatch):
     # 1. Create a temporary database name
     base_url, db_name = REAL_POSTGRES_URL.rsplit("/", 1)
     admin_db_url = f"{base_url}/postgres"
@@ -480,6 +444,10 @@ def test_postgres_migration_upgrade():
         # 2. Run Alembic upgrade up to 0003
         alembic_cfg = Config("alembic.ini")
         alembic_cfg.set_main_option("sqlalchemy.url", temp_db_url)
+        # alembic/env.py intentionally sources the runtime URL from settings,
+        # so point settings at the isolated database for every upgrade in this
+        # test. The monkeypatch fixture restores it after the test.
+        monkeypatch.setattr(settings, "database_url", temp_db_url)
 
         alembic_command.upgrade(alembic_cfg, "0003")
 
@@ -524,8 +492,22 @@ def test_postgres_migration_upgrade():
             col_meta = next(c for c in columns if c["name"] == col)
             assert col_meta["nullable"] is True, f"Column {table}.{col} is not nullable in 0004"
 
+        # 4. Upgrade to 0005
+        alembic_command.upgrade(alembic_cfg, "0005")
+        eval_targets = [
+            ("assignment_evaluations", "evaluated_by"),
+            ("assignment_evaluations", "updated_by"),
+        ]
+        inspector_0005 = inspect(temp_engine)
+        for table, col in eval_targets:
+            ondelete = get_fk_ondelete(temp_engine, table, col)
+            assert ondelete == "SET NULL", f"Foreign key on {table}.{col} does not have ON DELETE SET NULL in 0005"
+            columns = inspector_0005.get_columns(table)
+            col_meta = next(c for c in columns if c["name"] == col)
+            assert col_meta["nullable"] is True, f"Column {table}.{col} is not nullable in 0005"
+
     finally:
-        # 4. Clean up temp database
+        # 5. Clean up temp database
         if temp_engine:
             temp_engine.dispose()
         with admin_engine.connect() as conn:

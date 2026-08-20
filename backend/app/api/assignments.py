@@ -1,4 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -6,8 +7,15 @@ from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.core.email import email_assignment_approved, email_assignment_returned, email_assignment_submitted
 from app.email_utils import send_and_log_task
-from app.models import AssignmentReview, DocumentAssignment, User, now_utc
-from app.schemas import AssignmentReviewRequest, AssignmentSubmit
+from app.evaluation_utils import (
+    clean_note,
+    get_criteria_group_info,
+    get_progress_score,
+    get_quality_score,
+    serialize_evaluation,
+)
+from app.models import AssignmentEvaluation, AssignmentReview, DocumentAssignment, User, now_utc
+from app.schemas import AssignmentApproveRequest, AssignmentEvaluationPayload, AssignmentReturnRequest, AssignmentSubmit
 from app.services import can_manage_document, ensure_assignment_assignee, notify, sync_document_status
 
 router = APIRouter(prefix="/assignments", tags=["assignments"])
@@ -117,28 +125,63 @@ def submit_assignment(
 @router.post("/{assignment_id}/approve")
 def approve_assignment(
     assignment_id: str,
+    payload: AssignmentApproveRequest,
     background_tasks: BackgroundTasks,
-    payload: AssignmentReviewRequest | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    payload = payload or AssignmentReviewRequest()
     assignment = require_assignment(db, assignment_id)
-    if assignment.assignee_id is None:
+    if assignment.assignee_id is None or assignment.assignee is None:
         raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_reviewer(current_user, assignment)
     if assignment.status != "submitted":
         raise HTTPException(status_code=400, detail="Chỉ duyệt việc đang chờ duyệt")
+
+    # Validate evaluation values
+    get_criteria_group_info(payload.criteria_group)
+    quality_score = get_quality_score(payload.quality_level)
+    progress_score = get_progress_score(payload.progress_level)
+    note = clean_note(payload.note)
+
     now = now_utc()
-    note = payload.note.strip() if payload.note else None
     assignment.status = "approved"
     assignment.completed_at = now
+
     review = AssignmentReview(assignment_id=assignment.id, reviewer_id=current_user.id, action="approved", note=note)
     db.add(review)
-    db.flush()
+
+    dept = assignment.document.department if assignment.document else None
+    dept_id = dept.id if dept else (assignment.document.department_id if assignment.document else None)
+    dept_name = dept.name if dept else None
+
+    evaluation = AssignmentEvaluation(
+        assignment_id=assignment.id,
+        criteria_group=payload.criteria_group,
+        quality_level=payload.quality_level,
+        quality_score=quality_score,
+        progress_level=payload.progress_level,
+        progress_score=progress_score,
+        note=note,
+        evaluated_by=current_user.id,
+        updated_by=current_user.id,
+        evaluated_at=now,
+        updated_at=now,
+        assignee_id_snapshot=assignment.assignee.id,
+        assignee_name_snapshot=assignment.assignee.full_name,
+        department_id_snapshot=dept_id,
+        department_name_snapshot=dept_name,
+    )
+    db.add(evaluation)
+
     sync_document_status(db, assignment.document)
     notify(db, assignment.assignee_id, assignment.document_id, "Kết quả xử lý đã được duyệt", assignment.document.title, assignment.id)
-    db.commit()
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Việc này đã được đánh giá hoặc đang được xử lý đồng thời")
+
     if settings.email_enabled and assignment.assignee and assignment.assignee.email:
         subject, html = email_assignment_approved(
             assignment.document.title,
@@ -166,8 +209,8 @@ def approve_assignment(
 @router.post("/{assignment_id}/return")
 def return_assignment(
     assignment_id: str,
+    payload: AssignmentReturnRequest,
     background_tasks: BackgroundTasks,
-    payload: AssignmentReviewRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -175,9 +218,7 @@ def return_assignment(
     if assignment.assignee_id is None:
         raise HTTPException(status_code=400, detail="Không thể thực hiện thao tác trên việc được giao đã bị xóa tài khoản")
     ensure_reviewer(current_user, assignment)
-    note = payload.note.strip() if payload.note else ""
-    if not note:
-        raise HTTPException(status_code=400, detail="Cần nhập lý do trả về")
+    note = clean_note(payload.note)
     if assignment.status != "submitted":
         raise HTTPException(status_code=400, detail="Chỉ trả về việc đang chờ duyệt")
     assignment.status = "returned"
@@ -210,3 +251,72 @@ def return_assignment(
         )
     db.refresh(assignment)
     return assignment_payload(assignment)
+
+
+@router.put("/{assignment_id}/evaluation")
+def save_assignment_evaluation(
+    assignment_id: str,
+    payload: AssignmentEvaluationPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    assignment = require_assignment(db, assignment_id)
+    ensure_reviewer(current_user, assignment)
+
+    if assignment.status != "approved":
+        raise HTTPException(status_code=400, detail="Chỉ có thể đánh giá việc đã được duyệt")
+
+    get_criteria_group_info(payload.criteria_group)
+    quality_score = get_quality_score(payload.quality_level)
+    progress_score = get_progress_score(payload.progress_level)
+    note = clean_note(payload.note)
+
+    evaluation = assignment.evaluation
+    now = now_utc()
+
+    if evaluation:
+        # Update existing evaluation
+        evaluation.criteria_group = payload.criteria_group
+        evaluation.quality_level = payload.quality_level
+        evaluation.quality_score = quality_score
+        evaluation.progress_level = payload.progress_level
+        evaluation.progress_score = progress_score
+        evaluation.note = note
+        evaluation.updated_by = current_user.id
+        evaluation.updated_at = now
+    else:
+        # Create legacy/retroactive evaluation
+        if assignment.assignee is None:
+            raise HTTPException(status_code=400, detail="Không thể đánh giá việc đã bị xóa tài khoản nhân viên")
+
+        dept = assignment.document.department if assignment.document else None
+        dept_id = dept.id if dept else (assignment.document.department_id if assignment.document else None)
+        dept_name = dept.name if dept else None
+
+        evaluation = AssignmentEvaluation(
+            assignment_id=assignment.id,
+            criteria_group=payload.criteria_group,
+            quality_level=payload.quality_level,
+            quality_score=quality_score,
+            progress_level=payload.progress_level,
+            progress_score=progress_score,
+            note=note,
+            evaluated_by=current_user.id,
+            updated_by=current_user.id,
+            evaluated_at=now,
+            updated_at=now,
+            assignee_id_snapshot=assignment.assignee.id,
+            assignee_name_snapshot=assignment.assignee.full_name,
+            department_id_snapshot=dept_id,
+            department_name_snapshot=dept_name,
+        )
+        db.add(evaluation)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Đánh giá bị trùng lặp hoặc đang được cập nhật đồng thời")
+
+    db.refresh(evaluation)
+    return serialize_evaluation(evaluation)

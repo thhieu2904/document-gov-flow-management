@@ -1,6 +1,9 @@
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.evaluation_utils import PROGRESS_LEVELS, QUALITY_LEVELS
 
 
 class LoginRequest(BaseModel):
@@ -123,8 +126,59 @@ class AssignmentSubmit(BaseModel):
     result_note: str | None = None
 
 
-class AssignmentReviewRequest(BaseModel):
-    note: str | None = None
+class AssignmentReturnRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def strip_note(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Cần nhập lý do trả về")
+        if len(cleaned) > 4000:
+            raise ValueError("Lý do trả về không được vượt quá 4.000 ký tự")
+        return cleaned
+
+
+class AssignmentEvaluationPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    criteria_group: int = Field(ge=1, le=4)
+    quality_level: str
+    progress_level: str
+    note: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("quality_level")
+    @classmethod
+    def validate_quality_level(cls, value: str) -> str:
+        if value not in QUALITY_LEVELS:
+            raise ValueError("Mức chất lượng không hợp lệ")
+        return value
+
+    @field_validator("progress_level")
+    @classmethod
+    def validate_progress_level(cls, value: str) -> str:
+        if value not in PROGRESS_LEVELS:
+            raise ValueError("Mức tiến độ không hợp lệ")
+        return value
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def strip_note(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Nhận xét đánh giá không được để trống")
+        if len(cleaned) > 4000:
+            raise ValueError("Nhận xét đánh giá không được vượt quá 4.000 ký tự")
+        return cleaned
+
+
+class AssignmentApproveRequest(AssignmentEvaluationPayload):
+    pass
 
 
 class CommentCreate(BaseModel):

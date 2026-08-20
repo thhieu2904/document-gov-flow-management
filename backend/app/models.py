@@ -1,7 +1,8 @@
 from datetime import datetime, timezone, timedelta
+from decimal import Decimal
 import uuid
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -90,6 +91,66 @@ class DocumentAssignment(Base):
     document: Mapped[Document] = relationship(foreign_keys=[document_id])
     assignee: Mapped[User | None] = relationship(foreign_keys=[assignee_id])
     manager: Mapped[User | None] = relationship(foreign_keys=[assigned_by])
+    evaluation: Mapped["AssignmentEvaluation | None"] = relationship(
+        back_populates="assignment",
+        uselist=False,
+        cascade="all, delete-orphan",
+        foreign_keys="AssignmentEvaluation.assignment_id",
+    )
+
+
+class AssignmentEvaluation(Base):
+    __tablename__ = "assignment_evaluations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    assignment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("document_assignments.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    criteria_group: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    quality_level: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    quality_score: Mapped[Decimal] = mapped_column(Numeric(3, 2), nullable=False)
+    progress_level: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    progress_score: Mapped[Decimal] = mapped_column(Numeric(3, 2), nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    evaluated_by: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    updated_by: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=now_utc,
+        nullable=False,
+        index=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=now_utc,
+        onupdate=now_utc,
+        nullable=False,
+    )
+    assignee_id_snapshot: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    assignee_name_snapshot: Mapped[str] = mapped_column(String(255), nullable=False)
+    department_id_snapshot: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    department_name_snapshot: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    assignment: Mapped["DocumentAssignment"] = relationship(
+        back_populates="evaluation",
+        foreign_keys=[assignment_id],
+    )
+    evaluator: Mapped["User | None"] = relationship(foreign_keys=[evaluated_by])
+    updater: Mapped["User | None"] = relationship(foreign_keys=[updated_by])
 
 
 class AssignmentReview(Base):

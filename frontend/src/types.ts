@@ -166,6 +166,50 @@ export type DocumentRow = {
   my_assignment_progress?: string | null;
 };
 
+export type CriteriaGroup = 1 | 2 | 3 | 4;
+
+export type QualityLevel =
+  | "excellent"
+  | "good"
+  | "completed"
+  | "not_met_1"
+  | "not_met_2"
+  | "not_met_3"
+  | "not_met_4_or_incomplete";
+
+export type ProgressLevel =
+  | "excellent"
+  | "good"
+  | "late_1"
+  | "late_2"
+  | "late_3"
+  | "late_4_or_incomplete";
+
+export type AssignmentEvaluation = {
+  id: string;
+  assignment_id: string;
+  criteria_group: CriteriaGroup;
+  criteria_group_label: string;
+  criteria_group_description: string;
+  quality_level: QualityLevel;
+  quality_label: string;
+  quality_score: number;
+  progress_level: ProgressLevel;
+  progress_label: string;
+  progress_score: number;
+  note: string;
+  evaluated_by: string | null;
+  evaluated_by_name: string | null;
+  updated_by: string | null;
+  updated_by_name: string | null;
+  evaluated_at: string;
+  updated_at: string;
+  assignee_id_snapshot: string;
+  assignee_name_snapshot: string;
+  department_id_snapshot: string | null;
+  department_name_snapshot: string | null;
+};
+
 export type Assignment = {
   id: string;
   document_id: string;
@@ -183,6 +227,7 @@ export type Assignment = {
   created_at: string;
   reviews?: AssignmentReview[];
   latest_return_note?: string | null;
+  evaluation?: AssignmentEvaluation | null;
 };
 
 export type AssignmentReview = {

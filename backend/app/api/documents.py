@@ -15,7 +15,8 @@ from app.core.deps import get_current_user, require_admin
 from app.core.email import email_assignment_created, email_document_deleted
 from app.core.storage import get_storage_provider
 from app.email_utils import send_and_log_task
-from app.models import AssignmentReview, Department, Document, DocumentAssignment, DocumentAttachment, DocumentComment, EmailLog, Notification, User, now_utc, VN_TZ
+from app.evaluation_utils import serialize_evaluation
+from app.models import AssignmentEvaluation, AssignmentReview, Department, Document, DocumentAssignment, DocumentAttachment, DocumentComment, EmailLog, Notification, User, now_utc, VN_TZ
 from app.schemas import AssignmentCreate, CommentCreate, DocumentCreate, DocumentUpdate
 from app.services import (
     assignment_reviews,
@@ -49,9 +50,18 @@ def review_dict(item: AssignmentReview) -> dict:
     }
 
 
-def assignment_dict(item: DocumentAssignment, assignee: User | None = None, reviews: list[AssignmentReview] | None = None) -> dict:
+def assignment_dict(
+    item: DocumentAssignment,
+    assignee: User | None = None,
+    reviews: list[AssignmentReview] | None = None,
+    evaluation: AssignmentEvaluation | None = None,
+    include_evaluation: bool = True,
+) -> dict:
     reviews = reviews or []
     latest_return = next((review for review in reviews if review.action == "returned"), None)
+    eval_dict = None
+    if include_evaluation and (evaluation or item.evaluation):
+        eval_dict = serialize_evaluation(evaluation or item.evaluation)
     return {
         "id": item.id,
         "document_id": item.document_id,
@@ -70,6 +80,7 @@ def assignment_dict(item: DocumentAssignment, assignee: User | None = None, revi
         "updated_at": item.updated_at,
         "reviews": [review_dict(review) for review in reviews],
         "latest_return_note": latest_return.note if latest_return else None,
+        "evaluation": eval_dict,
     }
 
 
@@ -526,9 +537,23 @@ def get_document(document_id: str, db: Session = Depends(get_db), current_user: 
     attachments = db.scalars(select(DocumentAttachment).where(DocumentAttachment.document_id == doc.id).order_by(DocumentAttachment.created_at.desc())).all()
     uploader_ids = {item.uploaded_by for item in attachments if item.uploaded_by is not None}
     uploaders = {item.id: item for item in db.scalars(select(User).where(User.id.in_(uploader_ids))).all()} if uploader_ids else {}
+
+    can_manage = can_manage_document(current_user, doc)
+    serialized_assignments = []
+    for item in assignments:
+        can_see_eval = can_manage or (current_user.role == "staff" and item.assignee_id == current_user.id)
+        serialized_assignments.append(
+            assignment_dict(
+                item,
+                reviews=assignment_reviews(db, item.id),
+                evaluation=item.evaluation,
+                include_evaluation=can_see_eval,
+            )
+        )
+
     return {
         **document_dict(doc, assignments),
-        "assignments": [assignment_dict(item, reviews=assignment_reviews(db, item.id)) for item in assignments],
+        "assignments": serialized_assignments,
         "comments": [comment_dict(item) for item in comments],
         "attachments": [attachment_to_dict(item, uploaders.get(item.uploaded_by)) for item in attachments],
         "my_permissions": {
@@ -649,6 +674,7 @@ def delete_document(document_id: str, background_tasks: BackgroundTasks, db: Ses
     db.query(DocumentComment).filter(DocumentComment.document_id == doc.id).delete(synchronize_session=False)
     db.query(DocumentAttachment).filter(DocumentAttachment.document_id == doc.id).delete(synchronize_session=False)
     if assignment_ids:
+        db.query(AssignmentEvaluation).filter(AssignmentEvaluation.assignment_id.in_(assignment_ids)).delete(synchronize_session=False)
         db.query(AssignmentReview).filter(AssignmentReview.assignment_id.in_(assignment_ids)).delete(synchronize_session=False)
     db.query(DocumentAssignment).filter(DocumentAssignment.document_id == doc.id).delete(synchronize_session=False)
     db.delete(doc)

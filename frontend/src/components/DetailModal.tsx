@@ -4,6 +4,11 @@ import { CheckCircle, Clock, FileText, Paperclip, RotateCcw, Send, ThumbsUp, Tra
 import { api, apiDownload, errorMessage } from "../api";
 import type { Assignment, AssignmentStatus, Attachment, DisplayStatus, DocumentDetail, User } from "../types";
 import { fmtDateTimeSecond, fmtSize, userName } from "../utils";
+import {
+  AssignmentEvaluationModal,
+  AssignmentEvaluationPanel,
+  RetroactiveEvaluationButton,
+} from "./AssignmentEvaluation";
 import { Empty, Panel, Status, SystemModal } from "./shared";
 
 function assignmentDisplayStatus(assignment: Assignment): DisplayStatus | AssignmentStatus {
@@ -39,6 +44,10 @@ export function DetailModal({ detail, currentUser, users, onClose, onReload }: {
   const originalFiles = detail.attachments.filter((item) => !item.assignment_id);
   const resultFiles = detail.attachments.filter((item) => item.assignment_id != null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [evaluatingAssignment, setEvaluatingAssignment] = useState<{
+    assignment: Assignment;
+    mode: "approve" | "create" | "edit";
+  } | null>(null);
   const [error, setError] = useState("");
   const isAssigned = detail.assignment_count > 0;
   const canUploadOriginal = detail.my_permissions.can_update && !isAssigned;
@@ -120,7 +129,32 @@ export function DetailModal({ detail, currentUser, users, onClose, onReload }: {
                       </div>
                     ) : null}
                     <p className="mt-3 text-[11px] font-semibold text-slate-500">Duyệt: {fmtDateTimeSecond(a.completed_at)}{lateText(a)}</p>
-                    {detail.my_permissions.can_review && a.status === "submitted" && a.assignee_id != null ? <ReviewActions assignment={a} onReload={onReload} /> : null}
+
+                    {/* Evaluation Panel or Retroactive Creation Button */}
+                    {a.evaluation ? (
+                      <AssignmentEvaluationPanel
+                        evaluation={a.evaluation}
+                        users={users}
+                        canEdit={detail.my_permissions.can_review}
+                        onEdit={() => setEvaluatingAssignment({ assignment: a, mode: "edit" })}
+                      />
+                    ) : a.status === "approved" ? (
+                      detail.my_permissions.can_review && a.assignee_id != null ? (
+                        <RetroactiveEvaluationButton
+                          onClick={() => setEvaluatingAssignment({ assignment: a, mode: "create" })}
+                        />
+                      ) : a.assignee_id === currentUser.id ? (
+                        <p className="mt-2 text-xs font-semibold text-slate-400">Chưa có đánh giá</p>
+                      ) : null
+                    ) : null}
+
+                    {detail.my_permissions.can_review && a.status === "submitted" && a.assignee_id != null ? (
+                      <ReviewActions
+                        assignment={a}
+                        onApprove={() => setEvaluatingAssignment({ assignment: a, mode: "approve" })}
+                        onReload={onReload}
+                      />
+                    ) : null}
                   </div>
                 ))
               ) : <Empty text="Chưa giao cho ai." />}
@@ -137,6 +171,18 @@ export function DetailModal({ detail, currentUser, users, onClose, onReload }: {
         {isAssigned ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700">⚠ Văn bản đã giao cho {detail.assignment_count} nhân viên. Họ sẽ nhận email thông báo thu hồi.</p> : null}
         <p className="mt-2 text-sm text-slate-500">Thao tác này không thể hoàn tác.</p>
       </SystemModal> : null}
+
+      {/* Evaluation Modal */}
+      {evaluatingAssignment ? (
+        <AssignmentEvaluationModal
+          mode={evaluatingAssignment.mode}
+          assignment={evaluatingAssignment.assignment}
+          detail={detail}
+          users={users}
+          onClose={() => setEvaluatingAssignment(null)}
+          onDone={onReload}
+        />
+      ) : null}
     </div>
   );
 }
@@ -180,27 +226,38 @@ function AttachmentList({ files, users, emptyText }: { files: Attachment[]; user
   );
 }
 
-function ReviewActions({ assignment, onReload }: { assignment: Assignment; onReload: () => Promise<void> }) {
-  const [action, setAction] = useState<"approve" | "return" | null>(null);
-  const [note, setNote] = useState("");
+function ReviewActions({
+  assignment,
+  onApprove,
+  onReload,
+}: {
+  assignment: Assignment;
+  onApprove: () => void;
+  onReload: () => Promise<void>;
+}) {
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnNote, setReturnNote] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function submit() {
-    if (!action) return;
+  async function submitReturn() {
     setError("");
-    if (action === "return" && !note.trim()) {
+    const trimmed = returnNote.trim();
+    if (!trimmed) {
       setError("Cần nhập lý do trả về");
       return;
     }
     setSaving(true);
     try {
-      await api(`/assignments/${assignment.id}/${action}`, { method: "POST", body: JSON.stringify({ note: note.trim() || null }) });
-      setAction(null);
-      setNote("");
+      await api(`/assignments/${assignment.id}/return`, {
+        method: "POST",
+        body: JSON.stringify({ note: trimmed }),
+      });
+      setShowReturnModal(false);
+      setReturnNote("");
       await onReload();
     } catch (err) {
-      setError(errorMessage(err, action === "approve" ? "Không duyệt được kết quả" : "Không trả về được kết quả"));
+      setError(errorMessage(err, "Không trả về được kết quả"));
     } finally {
       setSaving(false);
     }
@@ -208,14 +265,58 @@ function ReviewActions({ assignment, onReload }: { assignment: Assignment; onRel
 
   return (
     <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-      <button type="button" className="icon-text-btn text-emerald-700" onClick={() => setAction("approve")}><ThumbsUp size={14} /> Duyệt</button>
-      <button type="button" className="icon-text-btn text-orange-700" onClick={() => setAction("return")}><RotateCcw size={14} /> Trả về</button>
-      {action ? (
-        <SystemModal title={action === "approve" ? "Duyệt kết quả xử lý" : "Trả về để làm lại"} onClose={() => setAction(null)} action={<><button className="icon-text-btn" onClick={() => setAction(null)}>Hủy</button><button className="primary-btn" onClick={submit} disabled={saving}>{saving ? "Đang lưu..." : action === "approve" ? "Duyệt" : "Trả về"}</button></>}>
-          {error ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 font-bold text-red-700">{error}</p> : null}
+      <button
+        type="button"
+        className="icon-text-btn text-emerald-700"
+        onClick={onApprove}
+      >
+        <ThumbsUp size={14} /> Duyệt
+      </button>
+      <button
+        type="button"
+        className="icon-text-btn text-orange-700"
+        onClick={() => setShowReturnModal(true)}
+      >
+        <RotateCcw size={14} /> Trả về
+      </button>
+      {showReturnModal ? (
+        <SystemModal
+          title="Trả về để làm lại"
+          onClose={() => setShowReturnModal(false)}
+          action={
+            <>
+              <button
+                type="button"
+                className="icon-text-btn"
+                onClick={() => setShowReturnModal(false)}
+                disabled={saving}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={submitReturn}
+                disabled={saving}
+              >
+                {saving ? "Đang lưu..." : "Trả về"}
+              </button>
+            </>
+          }
+        >
+          {error ? (
+            <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 font-bold text-red-700">
+              {error}
+            </p>
+          ) : null}
           <label className="block font-bold">
-            {action === "approve" ? "Ghi chú duyệt (không bắt buộc)" : "Lý do trả về *"}
-            <textarea className="field mt-1 min-h-24 w-full" value={note} onChange={(e) => setNote(e.target.value)} placeholder={action === "approve" ? "Nhập ghi chú nếu cần..." : "Nhập nội dung cần nhân viên bổ sung..."} />
+            Lý do trả về *
+            <textarea
+              className="field mt-1 min-h-24 w-full"
+              value={returnNote}
+              onChange={(e) => setReturnNote(e.target.value)}
+              placeholder="Nhập nội dung cần nhân viên bổ sung..."
+            />
           </label>
         </SystemModal>
       ) : null}
