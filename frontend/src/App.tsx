@@ -5,6 +5,7 @@ import { DashboardView } from "./components/Dashboard";
 import { DepartmentsView } from "./components/Departments";
 import { DetailModal } from "./components/DetailModal";
 import { DocumentsView } from "./components/Documents";
+import { EvaluationStatisticsView } from "./components/EvaluationStatistics";
 import { Header } from "./components/Header";
 import { KpiDisplayView } from "./components/KpiDisplay";
 import { KpiIndicatorsView } from "./components/KpiIndicators";
@@ -95,6 +96,7 @@ export default function App() {
           {view === "assigned_completed" ? <DocumentsView key="assigned_completed" scope="my_tasks" title="Việc đã duyệt" mode="all" currentUser={currentUser} users={users} departments={departments} onOpen={setDetailId} onChanged={refreshReference} initialStatuses={["completed", "completed_late"]} /> : null}
           {view === "all_documents" ? <DocumentsView key="all_documents" scope="assigned_by_me" title="Tất cả văn bản" mode="all" currentUser={currentUser} users={users} departments={departments} onOpen={setDetailId} onChanged={refreshReference} /> : null}
           {view === "completed_documents" ? <DocumentsView key="completed_documents" scope="assigned_by_me" title="Văn bản đã hoàn tất" mode="all" currentUser={currentUser} users={users} departments={departments} onOpen={setDetailId} onChanged={refreshReference} initialStatuses={["completed", "completed_late"]} /> : null}
+          {view === "evaluation_statistics" ? <EvaluationStatisticsView currentUser={currentUser} users={users} departments={departments} onOpen={setDetailId} /> : null}
           {view === "users" ? <UsersView users={users} departments={departments} currentUser={currentUser} onChanged={refreshReference} initialDepartmentId={userFilterDepartmentId} onClearInitialDepartment={() => setUserFilterDepartmentId("all")} /> : null}
           {view === "departments" && currentUser.role === "superadmin" ? <DepartmentsView departments={departments} users={users} onChanged={refreshReference} onViewUsers={(deptId) => { setUserFilterDepartmentId(deptId); setView("users"); }} /> : null}
           {view === "storage" && currentUser.role === "superadmin" ? <StorageManagementView /> : null}

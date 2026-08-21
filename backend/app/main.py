@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import assignments, attachments, auth, dashboard, departments, documents, kpi, reminders, storage, users
+from app.api import assignments, attachments, auth, dashboard, departments, documents, evaluation_statistics, kpi, reminders, storage, users
 from app.core.config import settings
 from app.core.database import Base, get_engine
 from app.core.scheduler import configure_scheduler, shutdown_scheduler
@@ -49,6 +49,7 @@ app.include_router(documents.router, prefix="/api")
 app.include_router(assignments.router, prefix="/api")
 app.include_router(attachments.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
+app.include_router(evaluation_statistics.router, prefix="/api")
 app.include_router(reminders.router, prefix="/api")
 app.include_router(kpi.router, prefix="/api")
 app.include_router(storage.router, prefix="/api")

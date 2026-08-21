@@ -4,7 +4,7 @@ export type DocumentStatus = "draft" | "in_progress" | "submitted" | "completed"
 export type DisplayStatus = DocumentStatus | "due_soon" | "overdue" | "completed_late";
 export type AssignmentStatus = "pending" | "in_progress" | "submitted" | "returned" | "approved" | "overdue";
 export type KpiStatus = "not_entered" | "exceeded" | "above_98" | "above_68" | "above_50" | "below_50";
-export type View = "dashboard" | "assigned" | "assigned_pending" | "assigned_completed" | "all_documents" | "completed_documents" | "users" | "departments" | "storage" | "reminders" | "kpi_input" | "kpi_display" | "kpi_indicators";
+export type View = "dashboard" | "assigned" | "assigned_pending" | "assigned_completed" | "all_documents" | "completed_documents" | "evaluation_statistics" | "users" | "departments" | "storage" | "reminders" | "kpi_input" | "kpi_display" | "kpi_indicators";
 
 export type StorageStats = {
   scanned_at: string;
@@ -208,6 +208,52 @@ export type AssignmentEvaluation = {
   assignee_name_snapshot: string;
   department_id_snapshot: string | null;
   department_name_snapshot: string | null;
+};
+
+export type EvaluationStatisticsItem = {
+  id: string;
+  assignment_id: string;
+  document_id: string | null;
+  document_code: string | null;
+  document_title: string;
+  criteria_group: CriteriaGroup;
+  criteria_group_label: string;
+  quality_level: QualityLevel;
+  quality_label: string;
+  quality_score: number;
+  progress_level: ProgressLevel;
+  progress_label: string;
+  progress_score: number;
+  note: string;
+  evaluated_at: string;
+  updated_at: string;
+  assignee_id_snapshot: string;
+  assignee_name_snapshot: string;
+  department_id_snapshot: string | null;
+  department_name_snapshot: string | null;
+};
+
+export type EvaluationDistribution<T extends string | number> = {
+  value: T;
+  label: string;
+  score?: number;
+  total: number;
+};
+
+export type EvaluationStatistics = {
+  scope: "all" | "department" | "self";
+  summary: {
+    total: number;
+    average_quality_score: number | null;
+    average_progress_score: number | null;
+  };
+  criteria_groups: Array<EvaluationDistribution<CriteriaGroup>>;
+  quality_levels: Array<EvaluationDistribution<QualityLevel>>;
+  progress_levels: Array<EvaluationDistribution<ProgressLevel>>;
+  items: EvaluationStatisticsItem[];
+  page: number;
+  size: number;
+  total: number;
 };
 
 export type Assignment = {

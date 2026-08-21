@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { BarChart3, BellRing, BriefcaseBusiness, Building2, CheckCircle, Database, FileText, HardDrive, ListTodo, LogOut, PencilLine, Target, UsersRound, User as UserIcon } from "lucide-react";
+import { BarChart3, BellRing, BriefcaseBusiness, Building2, CheckCircle, ClipboardCheck, Database, FileText, HardDrive, ListTodo, LogOut, PencilLine, Target, UsersRound, User as UserIcon } from "lucide-react";
 import type { User, View } from "../types";
 import { NavButton } from "./shared";
 import { labels } from "../labels";
@@ -37,6 +37,8 @@ export function Sidebar({ user, view, onChange, onLogout, onOpenProfile }: { use
             <NavButton active={view === "assigned"} icon={<FileText size={17} />} onClick={() => onChange("assigned")}>Văn bản xử lý chính</NavButton>
             <NavButton active={view === "all_documents"} icon={<FileText size={17} />} onClick={() => onChange("all_documents")}>Tất cả văn bản</NavButton>
             <NavButton active={view === "completed_documents"} icon={<CheckCircle size={17} />} onClick={() => onChange("completed_documents")}>Văn bản đã hoàn tất</NavButton>
+            <SidebarGroup label="Đánh giá" />
+            <NavButton active={view === "evaluation_statistics"} icon={<ClipboardCheck size={17} />} onClick={() => onChange("evaluation_statistics")}>Thống kê đánh giá</NavButton>
             <SidebarGroup label="Hệ thống" />
             <NavButton active={view === "users"} icon={<UsersRound size={17} />} onClick={() => onChange("users")}>Người dùng</NavButton>
             {user.role === "superadmin" ? <NavButton active={view === "departments"} icon={<Building2 size={17} />} onClick={() => onChange("departments")}>Phòng ban</NavButton> : null}
@@ -54,6 +56,7 @@ export function Sidebar({ user, view, onChange, onLogout, onOpenProfile }: { use
             <NavButton active={view === "assigned_completed"} icon={<CheckCircle size={17} />} onClick={() => onChange("assigned_completed")}>Việc đã duyệt</NavButton>
             <SidebarGroup label="Tra cứu" />
             <NavButton active={view === "assigned"} icon={<Database size={17} />} onClick={() => onChange("assigned")}>Tất cả việc được giao</NavButton>
+            <NavButton active={view === "evaluation_statistics"} icon={<ClipboardCheck size={17} />} onClick={() => onChange("evaluation_statistics")}>Thống kê đánh giá</NavButton>
             <NavButton active={view === "kpi_display"} icon={<BarChart3 size={17} />} onClick={() => onChange("kpi_display")}>Biểu đồ chỉ tiêu</NavButton>
           </>
         )}
