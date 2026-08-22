@@ -22,6 +22,9 @@ async def send_email(to_email: str, subject: str, html_content: str) -> bool:
     if not settings.email_enabled:
         return False
 
+    # Resend API does not allow \n in the subject field
+    subject = " ".join(subject.split())
+
     if settings.resend_api_key and httpx:
         try:
             async with httpx.AsyncClient() as client:
