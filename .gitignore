@@ -18,6 +18,10 @@ frontend/dist/
 frontend/.vite/
 frontend/tsconfig.tsbuildinfo
 frontend/*.log
+public-report/node_modules/
+public-report/.wrangler/
+public-report/.dev.vars
+public-report/.env.production
 .pytest_cache/
 
 # Docker

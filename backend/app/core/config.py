@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     email_enabled: bool = False
     resend_api_key: str = ""
+    public_report_source_token: str = ""
 
     model_config = SettingsConfigDict(
         env_file=(ROOT_DIR / ".env", BACKEND_DIR / ".env"),

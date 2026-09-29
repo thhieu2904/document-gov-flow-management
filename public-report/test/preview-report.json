@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "demo": true,
+  "generated_at": "2026-09-29T17:08:30.931802+00:00",
+  "periods": [
+    {
+      "month": 5,
+      "year": 2026,
+      "name": "Tháng 5/2026",
+      "summary": {
+        "total": 21,
+        "exceeded": 2,
+        "above_98": 1,
+        "above_68": 3,
+        "above_50": 1,
+        "below_50": 4,
+        "not_entered": 10
+      },
+      "rows": [
+        {
+          "number": 1,
+          "name": "Trồng trọt",
+          "description": "Tổng sản lượng lúa cả năm; tỷ lệ sản lượng lúa đặc sản, lúa chất lượng cao; diện tích cây màu lương thực, thực phẩm và cây công nghiệp ngắn ngày",
+          "percentage": 88.7,
+          "status": "above_68",
+          "note": "Tổng sản lượng lúa cả năm, đạt 88,70%; tỷ lệ sản lượng lúa đặc sản, lúa chất lượng cao, đạt 68,11%; diện tích cây màu lương thực, thực phẩm và cây công nghiệp ngắn ngày, đạt 69,29%"
+        },
+        {
+          "number": 2,
+          "name": "Chăn nuôi",
+          "description": "Tổng đàn gia súc; tổng đàn gia cầm",
+          "percentage": 100.44,
+          "status": "exceeded",
+          "note": "Tổng đàn gia súc, đạt 100,44% chỉ tiêu Nghị quyết; tổng đàn gia cầm, đạt 147,70% chỉ tiêu Nghị quyết"
+        },
+        {
+          "number": 3,
+          "name": "Thuỷ sản, hải sản",
+          "description": "Tổng sản lượng khai thác và nuôi trồng thuỷ sản, hải sản",
+          "percentage": 53.46,
+          "status": "above_50",
+          "note": "Tổng sản lượng khai thác và nuôi trồng thủy sản, hải sản, đạt 53,46%"
+        },
+        {
+          "number": 4,
+          "name": "Thu ngân sách nhà nước",
+          "description": "Tổng thu ngân sách nhà nước",
+          "percentage": 40.23,
+          "status": "below_50",
+          "note": "Tổng thu ngân sách nhà nước, đạt 40,23%"
+        },
+        {
+          "number": 5,
+          "name": "Kinh tế tập thể, kinh tế tư nhân",
+          "description": "Phấn đấu thành lập mới từ 02 doanh nghiệp tư nhân, 02 hợp tác xã, 03 tổ hợp tác và có ít nhất 02 sản phẩm OCOP đạt 3 sao",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 6,
+          "name": "Nước sạch và rác thải sinh hoạt",
+          "description": "Tỷ lệ người dân được sử dụng nước sạch theo quy chuẩn; tỷ lệ rác thải sinh hoạt được thu gom và xử lý đúng quy định",
+          "percentage": 98.72,
+          "status": "above_98",
+          "note": "Tỷ lệ người dân được sử dụng nước sạch theo quy chuẩn, đạt 98,72%; tỷ lệ rác thải sinh hoạt được thu gom và xử lý đúng quy định, đạt 104,66%"
+        },
+        {
+          "number": 7,
+          "name": "Đường nông thôn mới kiểu mẫu",
+          "description": "Phấn đấu mỗi ấp có ít nhất 01 tuyến đường nông thôn mới kiểu mẫu",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 8,
+          "name": "Thu nhập bình quân đầu người",
+          "description": "Thu nhập bình quân đầu người đạt 65 triệu đồng",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 9,
+          "name": "Khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số",
+          "description": "Tỷ lệ sử dụng dịch vụ công trực tuyến của người dân và doanh nghiệp đạt 82%; người dân và doanh nghiệp được tuyên truyền về chủ trương phát triển khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số đạt 100%; phấn đấu bố trí tổng chi ngân sách cho phát triển khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số đạt 3%; phấn đấu kết quả xếp hạng theo bộ chỉ số phục vụ người dân, doanh nghiệp trong thực hiện thủ tục hành chính, cung cấp dịch vụ công nằm trong nhóm từ 01 - 10 trên tổng số 103 xã, phường",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 10,
+          "name": "Giảm tỷ lệ hộ nghèo",
+          "description": "Phấn đấu mức giảm tỷ lệ hộ nghèo từ 1 - 1,5% trở lên",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 11,
+          "name": "Lao động và việc làm",
+          "description": "Tỷ lệ lao động qua đào tạo có bằng cấp, chứng chỉ; giải quyết việc làm mới",
+          "percentage": 74.15,
+          "status": "above_68",
+          "note": "Tỷ lệ lao động qua đào tạo có bằng cấp, chứng chỉ chưa đánh giá; giải quyết việc làm mới, đạt 74,15%"
+        },
+        {
+          "number": 12,
+          "name": "Huy động trẻ em, học sinh đi học",
+          "description": "Tỷ lệ huy động trẻ em, học sinh đi học trong độ tuổi: Nhà trẻ 25%; Mẫu giáo 94%; Tiểu học 100%; Trung học cơ sở 94%; Trung học phổ thông 73%",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 13,
+          "name": "Trường đạt chuẩn quốc gia",
+          "description": "Tỷ lệ/trường đạt chuẩn quốc gia",
+          "percentage": 40.0,
+          "status": "below_50",
+          "note": "Trường đạt chuẩn quốc gia, đạt 40%"
+        },
+        {
+          "number": 14,
+          "name": "Xoá nhà tạm, nhà dột nát",
+          "description": "Phấn đấu xoá nhà tạm, nhà dột nát",
+          "percentage": 40.0,
+          "status": "below_50",
+          "note": "Phấn đấu xóa nhà tạm, nhà dột nát, đạt 40%"
+        },
+        {
+          "number": 15,
+          "name": "Bảo hiểm y tế, bảo hiểm xã hội và hồ sơ sức khoẻ",
+          "description": "Tỷ lệ vận động người dân tham gia bảo hiểm y tế; số lao động tham gia bảo hiểm xã hội; tỷ lệ dân số được quản lý hồ sơ sức khoẻ và khám sức khoẻ định kỳ",
+          "percentage": 81.36,
+          "status": "above_68",
+          "note": "Tỷ lệ vận động người dân tham gia bảo hiểm y tế, đạt 100%; số lao động tham gia bảo hiểm xã hội, đạt 81,36%; tỷ lệ dân số được quản lý hồ sơ sức khoẻ và khám sức khoẻ định kỳ, đạt 71,53%"
+        },
+        {
+          "number": 16,
+          "name": "Tuyển chọn và gọi công dân nhập ngũ",
+          "description": "Công tác tuyển chọn và gọi công dân nhập ngũ đạt chỉ tiêu trên giao",
+          "percentage": 100.0,
+          "status": "exceeded",
+          "note": "Công tác tuyển chọn và gọi công dân nhập ngũ, đạt 100% chỉ tiêu trên giao"
+        },
+        {
+          "number": 17,
+          "name": "An ninh trật tự",
+          "description": "Không để hình thành điểm nóng về an ninh trật tự; hoàn thành chỉ tiêu xây dựng xã an toàn về an ninh, trật tự; xây dựng xã không ma tuý; phấn đấu kéo giảm vụ việc liên quan an ninh trật tự, an toàn xã hội",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 18,
+          "name": "Đánh giá tổ chức cơ sở đảng và đảng viên",
+          "description": "Phấn đấu có từ 85% tổ chức cơ sở đảng và 90% đảng viên được đánh giá, xếp loại hoàn thành tốt nhiệm vụ trở lên",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 19,
+          "name": "Kết nạp đảng viên",
+          "description": "Chỉ tiêu kết nạp đảng viên",
+          "percentage": 26.32,
+          "status": "below_50",
+          "note": "Kết nạp đảng viên, đạt 26,32%"
+        },
+        {
+          "number": 20,
+          "name": "Đào tạo, bồi dưỡng cán bộ",
+          "description": "Phấn đấu có 90% cán bộ, công chức, viên chức cấp xã và đội ngũ chủ chốt ấp tham gia các lớp đào tạo, bồi dưỡng theo kế hoạch",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 21,
+          "name": "Mặt trận Tổ quốc và các tổ chức chính trị - xã hội",
+          "description": "Uỷ ban Mặt trận Tổ quốc Việt Nam xã được đánh giá hoàn thành tốt nhiệm vụ; 75% tỷ lệ quần chúng tham gia các tổ chức chính trị, tổ chức chính trị - xã hội trong độ tuổi",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        }
+      ]
+    },
+    {
+      "month": 4,
+      "year": 2026,
+      "name": "Tháng 4/2026",
+      "summary": {
+        "total": 21,
+        "exceeded": 0,
+        "above_98": 0,
+        "above_68": 3,
+        "above_50": 3,
+        "below_50": 5,
+        "not_entered": 10
+      },
+      "rows": [
+        {
+          "number": 1,
+          "name": "Trồng trọt",
+          "description": "Tổng sản lượng lúa cả năm; tỷ lệ sản lượng lúa đặc sản, lúa chất lượng cao; diện tích cây màu lương thực, thực phẩm và cây công nghiệp ngắn ngày",
+          "percentage": 62.09,
+          "status": "above_50",
+          "note": null
+        },
+        {
+          "number": 2,
+          "name": "Chăn nuôi",
+          "description": "Tổng đàn gia súc; tổng đàn gia cầm",
+          "percentage": 70.31,
+          "status": "above_68",
+          "note": null
+        },
+        {
+          "number": 3,
+          "name": "Thuỷ sản, hải sản",
+          "description": "Tổng sản lượng khai thác và nuôi trồng thuỷ sản, hải sản",
+          "percentage": 37.42,
+          "status": "below_50",
+          "note": null
+        },
+        {
+          "number": 4,
+          "name": "Thu ngân sách nhà nước",
+          "description": "Tổng thu ngân sách nhà nước",
+          "percentage": 28.16,
+          "status": "below_50",
+          "note": "Ghi chú minh họa của kỳ trước."
+        },
+        {
+          "number": 5,
+          "name": "Kinh tế tập thể, kinh tế tư nhân",
+          "description": "Phấn đấu thành lập mới từ 02 doanh nghiệp tư nhân, 02 hợp tác xã, 03 tổ hợp tác và có ít nhất 02 sản phẩm OCOP đạt 3 sao",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 6,
+          "name": "Nước sạch và rác thải sinh hoạt",
+          "description": "Tỷ lệ người dân được sử dụng nước sạch theo quy chuẩn; tỷ lệ rác thải sinh hoạt được thu gom và xử lý đúng quy định",
+          "percentage": 69.1,
+          "status": "above_68",
+          "note": null
+        },
+        {
+          "number": 7,
+          "name": "Đường nông thôn mới kiểu mẫu",
+          "description": "Phấn đấu mỗi ấp có ít nhất 01 tuyến đường nông thôn mới kiểu mẫu",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 8,
+          "name": "Thu nhập bình quân đầu người",
+          "description": "Thu nhập bình quân đầu người đạt 65 triệu đồng",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 9,
+          "name": "Khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số",
+          "description": "Tỷ lệ sử dụng dịch vụ công trực tuyến của người dân và doanh nghiệp đạt 82%; người dân và doanh nghiệp được tuyên truyền về chủ trương phát triển khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số đạt 100%; phấn đấu bố trí tổng chi ngân sách cho phát triển khoa học công nghệ, đổi mới sáng tạo và chuyển đổi số đạt 3%; phấn đấu kết quả xếp hạng theo bộ chỉ số phục vụ người dân, doanh nghiệp trong thực hiện thủ tục hành chính, cung cấp dịch vụ công nằm trong nhóm từ 01 - 10 trên tổng số 103 xã, phường",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 10,
+          "name": "Giảm tỷ lệ hộ nghèo",
+          "description": "Phấn đấu mức giảm tỷ lệ hộ nghèo từ 1 - 1,5% trở lên",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 11,
+          "name": "Lao động và việc làm",
+          "description": "Tỷ lệ lao động qua đào tạo có bằng cấp, chứng chỉ; giải quyết việc làm mới",
+          "percentage": 51.91,
+          "status": "above_50",
+          "note": null
+        },
+        {
+          "number": 12,
+          "name": "Huy động trẻ em, học sinh đi học",
+          "description": "Tỷ lệ huy động trẻ em, học sinh đi học trong độ tuổi: Nhà trẻ 25%; Mẫu giáo 94%; Tiểu học 100%; Trung học cơ sở 94%; Trung học phổ thông 73%",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 13,
+          "name": "Trường đạt chuẩn quốc gia",
+          "description": "Tỷ lệ/trường đạt chuẩn quốc gia",
+          "percentage": 28.0,
+          "status": "below_50",
+          "note": null
+        },
+        {
+          "number": 14,
+          "name": "Xoá nhà tạm, nhà dột nát",
+          "description": "Phấn đấu xoá nhà tạm, nhà dột nát",
+          "percentage": 28.0,
+          "status": "below_50",
+          "note": null
+        },
+        {
+          "number": 15,
+          "name": "Bảo hiểm y tế, bảo hiểm xã hội và hồ sơ sức khoẻ",
+          "description": "Tỷ lệ vận động người dân tham gia bảo hiểm y tế; số lao động tham gia bảo hiểm xã hội; tỷ lệ dân số được quản lý hồ sơ sức khoẻ và khám sức khoẻ định kỳ",
+          "percentage": 56.95,
+          "status": "above_50",
+          "note": null
+        },
+        {
+          "number": 16,
+          "name": "Tuyển chọn và gọi công dân nhập ngũ",
+          "description": "Công tác tuyển chọn và gọi công dân nhập ngũ đạt chỉ tiêu trên giao",
+          "percentage": 70.0,
+          "status": "above_68",
+          "note": "Ghi chú minh họa của kỳ trước."
+        },
+        {
+          "number": 17,
+          "name": "An ninh trật tự",
+          "description": "Không để hình thành điểm nóng về an ninh trật tự; hoàn thành chỉ tiêu xây dựng xã an toàn về an ninh, trật tự; xây dựng xã không ma tuý; phấn đấu kéo giảm vụ việc liên quan an ninh trật tự, an toàn xã hội",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 18,
+          "name": "Đánh giá tổ chức cơ sở đảng và đảng viên",
+          "description": "Phấn đấu có từ 85% tổ chức cơ sở đảng và 90% đảng viên được đánh giá, xếp loại hoàn thành tốt nhiệm vụ trở lên",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 19,
+          "name": "Kết nạp đảng viên",
+          "description": "Chỉ tiêu kết nạp đảng viên",
+          "percentage": 18.42,
+          "status": "below_50",
+          "note": null
+        },
+        {
+          "number": 20,
+          "name": "Đào tạo, bồi dưỡng cán bộ",
+          "description": "Phấn đấu có 90% cán bộ, công chức, viên chức cấp xã và đội ngũ chủ chốt ấp tham gia các lớp đào tạo, bồi dưỡng theo kế hoạch",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        },
+        {
+          "number": 21,
+          "name": "Mặt trận Tổ quốc và các tổ chức chính trị - xã hội",
+          "description": "Uỷ ban Mặt trận Tổ quốc Việt Nam xã được đánh giá hoàn thành tốt nhiệm vụ; 75% tỷ lệ quần chúng tham gia các tổ chức chính trị, tổ chức chính trị - xã hội trong độ tuổi",
+          "percentage": null,
+          "status": "not_entered",
+          "note": null
+        }
+      ]
+    }
+  ]
+}

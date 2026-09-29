@@ -1,0 +1,14 @@
+{
+  "name": "kpi-public-report",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "preview": "node test/preview-server.mjs",
+    "deploy": "wrangler deploy",
+    "test": "node --test --experimental-test-isolation=none test/worker.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}

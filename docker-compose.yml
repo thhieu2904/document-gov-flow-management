@@ -36,6 +36,7 @@ services:
       - JWT_EXPIRES_MINUTES=1440
       - MAX_UPLOAD_MB=50
       - EMAIL_ENABLED=${EMAIL_ENABLED:-false}
+      - PUBLIC_REPORT_SOURCE_TOKEN=${PUBLIC_REPORT_SOURCE_TOKEN:-}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-noreply@vanbanxalongphu.info.vn}
       - SMTP_FROM_NAME=Hệ thống Quản lý Văn bản

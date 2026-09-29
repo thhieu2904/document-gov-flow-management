@@ -1,15 +1,60 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import datetime, timezone
+import hmac
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_admin
+from app.core.config import settings
 from app.kpi_utils import KPI_STATUS_LABELS, KPI_STATUS_ORDER, build_kpi_report_text, classify_kpi_status
 from app.models import Department, KpiIndicator, KpiPeriod, KpiResult, User
 from app.schemas import KpiIndicatorCreate, KpiIndicatorUpdate, KpiPeriodCreate, KpiPeriodUpdate, KpiResultBatch
 
 router = APIRouter(prefix="/kpi", tags=["kpi"])
+
+
+@router.get("/public-report-snapshot", include_in_schema=False)
+def public_report_snapshot(
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """A read-only copy for the Cloudflare report Worker; never uses a user JWT."""
+    expected = settings.public_report_source_token
+    if not expected or not hmac.compare_digest((authorization or "").encode(), f"Bearer {expected}".encode()):
+        raise HTTPException(status_code=401, detail="Không được phép")
+
+    periods = db.scalars(select(KpiPeriod).order_by(KpiPeriod.year.desc(), KpiPeriod.month.desc())).all()
+    published_periods = []
+    for period in periods:
+        source_rows = result_rows(db, period.id)
+        counts = {status: 0 for status in KPI_STATUS_ORDER}
+        rows = []
+        for row in source_rows:
+            counts[row["status"]] += 1
+            rows.append({
+                "number": row["indicator"]["number"],
+                "name": row["indicator"]["name"],
+                "description": row["indicator"]["description"],
+                "percentage": row["percentage"],
+                "status": row["status"],
+                "note": row["note"],
+            })
+        published_periods.append({
+            "month": period.month,
+            "year": period.year,
+            "name": period.name,
+            "summary": {"total": len(rows), **counts},
+            "rows": rows,
+        })
+
+    return JSONResponse(
+        {"version": 1, "generated_at": datetime.now(timezone.utc).isoformat(), "periods": published_periods},
+        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"},
+    )
 
 
 def require_department(db: Session, department_id: str | None) -> Department | None:
